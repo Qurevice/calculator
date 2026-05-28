@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Калькулятор с сердечками</title>
+    
+    <!-- Для PWA и WebView -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#030b17">
+    
+    <!-- Иконка -->
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%231a2a3a'/%3E%3Cpath fill='%23ff3c78' d='M50,68 C50,68 30,50 22,40 C14,30 14,18 22,12 C30,6 40,12 50,24 C60,12 70,6 78,12 C86,18 86,30 78,40 C70,50 50,68 50,68Z'/%3E%3C/svg%3E">
+    
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: radial-gradient(circle at 20% 30%, #030b17, #01060c);
+            background-attachment: fixed;
+            min-height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Roboto', 'Poppins', system-ui, sans-serif;
+            padding: 16px;
+        }
+
+        /* Калькулятор с узором сердечек */
+        .calculator {
+            background-color: rgba(8, 20, 40, 0.92);
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 70 70'%3E%3Cpath fill='rgba(255, 60, 120, 0.7)' d='M35,48 C35,48 20,35 14,28 C8,21 8,13 14,9 C20,5 27,9 35,17 C43,9 50,5 56,9 C62,13 62,21 56,28 C50,35 35,48 35,48Z'/%3E%3C/svg%3E");
+            background-repeat: repeat;
+            background-size: 70px 70px;
+            backdrop-filter: blur(3px);
+            border-radius: 48px;
+            padding: 24px 20px 28px;
+            box-shadow: 0 30px 50px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.08);
+            width: 100%;
+            max-width: 420px;
+            margin: auto;
+            border: 1px solid rgba(50, 90, 150, 0.4);
+        }
+
+        .display {
+            background: #0a101c;
+            border-radius: 28px;
+            padding: 16px 20px;
+            margin-bottom: 20px;
+            text-align: right;
+            box-shadow: inset 0 5px 12px rgba(0, 0, 0, 0.5), 0 1px 0 rgba(255, 255, 255, 0.05);
+            border: 1px solid #1e2a3e;
+            min-height: 110px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .expression {
+            font-size: 1.1rem;
+            color: #8aa3bf;
+            word-break: break-all;
+            font-family: 'Courier New', monospace;
+            min-height: 1.8rem;
+        }
+
+        .current {
+            font-size: 2.3rem;
+            font-weight: 500;
+            font-family: 'Courier New', monospace;
+            word-break: break-word;
+            transition: color 0.1s ease;
+        }
+
+        @media (max-width: 450px) {
+            .current { font-size: 1.8rem; }
+            .expression { font-size: 0.9rem; }
+            .calculator { padding: 16px 12px 20px; }
+            .buttons { gap: 8px; }
+            button { padding: 14px 0; font-size: 1.5rem; }
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        button {
+            background: #1f2a3e;
+            border: none;
+            font-size: 1.7rem;
+            font-weight: 600;
+            padding: 18px 0;
+            border-radius: 32px;
+            color: #eef4ff;
+            cursor: pointer;
+            transition: 0.05s linear;
+            box-shadow: 0 5px 0 #0f111c;
+            font-family: inherit;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        button:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #0f111c;
+            filter: brightness(1.12);
+        }
+
+        .operator {
+            background: #f39c12;
+            color: #1e1f2c;
+            box-shadow: 0 5px 0 #b4621a;
+            font-size: 2rem;
+            font-weight: 700;
+        }
+        .operator:active { background: #ffb347; }
+
+        .equal {
+            background: #2ecc71;
+            color: #0f1f1a;
+            box-shadow: 0 5px 0 #1f8f4b;
+            font-size: 2rem;
+            font-weight: bold;
+        }
+        .equal:active { background: #3ae57c; }
+
+        .clear {
+            background: #e67e22;
+            color: white;
+            box-shadow: 0 5px 0 #b45f1b;
+            font-weight: bold;
+        }
+        .clear:active { background: #ff9640; }
+
+        .digit { background: #26334d; font-weight: 600; font-size: 1.9rem; }
+        .dot { background: #26334d; font-weight: 700; font-size: 2rem; }
+        .sign, .percent { background: #3a4a6b; font-size: 1.5rem; font-weight: 500; }
+        .backspace { background: #3a4a6b; font-size: 1.5rem; }
+
+        @media (hover: hover) {
+            button:hover { filter: brightness(1.08); }
+            .operator:hover { background: #ffae3c; }
+        }
+    </style>
+</head>
+<body>
+<div class="calculator" id="calculator">
+    <div class="display">
+        <div class="expression" id="expressionDisplay"></div>
+        <div class="current" id="currentDisplay">0</div>
+    </div>
+    <div class="buttons" id="buttons-container">
+        <button class="clear">C</button>
+        <button class="sign">±</button>
+        <button class="percent">%</button>
+        <button class="operator" data-op="/">÷</button>
+
+        <button class="digit" data-digit="7">7</button>
+        <button class="digit" data-digit="8">8</button>
+        <button class="digit" data-digit="9">9</button>
+        <button class="operator" data-op="*">×</button>
+
+        <button class="digit" data-digit="4">4</button>
+        <button class="digit" data-digit="5">5</button>
+        <button class="digit" data-digit="6">6</button>
+        <button class="operator" data-op="-">–</button>
+
+        <button class="digit" data-digit="1">1</button>
+        <button class="digit" data-digit="2">2</button>
+        <button class="digit" data-digit="3">3</button>
+        <button class="operator" data-op="+">+</button>
+
+        <button class="digit" data-digit="0">0</button>
+        <button class="dot">.</button>
+        <button class="backspace">⌫</button>
+        <button class="equal">=</button>
+    </div>
+</div>
+
+<script>
+    // ---------- РАДУЖНЫЕ ЦИФРЫ: 7 цветов ----------
+    const colors = [
+        '#FF4444', // красный
+        '#FFA500', // оранжевый
+        '#FFD700', // жёлтый
+        '#44FF44', // зелёный
+        '#44DDFF', // голубой
+        '#4488FF', // синий
+        '#AA66FF'  // фиолетовый
+    ];
+    let colorIndex = 0;
+    const currentSpan = document.getElementById('currentDisplay');
+
+    function changeDigitColor() {
+        if (!errorFlag) {
+            currentSpan.style.color = colors[colorIndex % colors.length];
+            colorIndex++;
+        }
+    }
+
+    // ---------- ЛОГИКА КАЛЬКУЛЯТОРА ----------
+    let expressionStr = "";        
+    let currentInput = "0";        
+    let previousOperand = null;     
+    let pendingOperator = null;      
+    let waitingForSecond = false;    
+    let errorFlag = false;
+    let justCalculated = false;
+
+    const exprDiv = document.getElementById('expressionDisplay');
+
+    function getOperatorSymbol(op) {
+        if (op === '*') return '×';
+        if (op === '/') return '÷';
+        return op;
+    }
+
+    function formatNumber(num) {
+        if (num === null || isNaN(num)) return "0";
+        if (Number.isInteger(num)) return num.toString();
+        let str = num.toFixed(10).replace(/\.?0+$/, '');
+        return str;
+    }
+
+    function updateUI() {
+        if (errorFlag) {
+            exprDiv.innerText = "";
+            currentSpan.innerText = "Ошибка";
+            return;
+        }
+        let upper = "";
+        if (previousOperand !== null && pendingOperator !== null) {
+            upper = `${formatNumber(previousOperand)} ${getOperatorSymbol(pendingOperator)}`;
+            if (!waitingForSecond && !justCalculated && currentInput !== "0") {
+                upper += ` ${formatNumber(parseFloat(currentInput))}`;
+            }
+        } else if (justCalculated && expressionStr) {
+            upper = expressionStr;
+        } else if (expressionStr && !waitingForSecond && pendingOperator === null) {
+            upper = expressionStr;
+        }
+        exprDiv.innerText = upper || " ";
+
+        let bottom = currentInput;
+        if (!errorFlag && !isNaN(parseFloat(bottom)) && bottom !== "Ошибка") {
+            let num = parseFloat(bottom);
+            if (!isNaN(num)) {
+                bottom = Number.isInteger(num) ? num.toString() : num.toFixed(8).replace(/\.?0+$/, '');
+            }
+        }
+        currentSpan.innerText = bottom;
+    }
+
+    function fullReset() {
+        expressionStr = "";
+        currentInput = "0";
+        previousOperand = null;
+        pendingOperator = null;
+        waitingForSecond = false;
+        errorFlag = false;
+        justCalculated = false;
+        updateUI();
+        colorIndex = 0;
+        changeDigitColor();
+    }
+
+    function compute() {
+        if (previousOperand === null || pendingOperator === null) return null;
+        const second = parseFloat(currentInput);
+        const first = previousOperand;
+        let result = null;
+        switch (pendingOperator) {
+            case '+': result = first + second; break;
+            case '-': result = first - second; break;
+            case '*': result = first * second; break;
+            case '/':
+                if (second === 0) { errorFlag = true; updateUI(); return null; }
+                result = first / second; break;
+            default: return null;
+        }
+        result = parseFloat(result.toFixed(10));
+        if (Object.is(result, -0)) result = 0;
+        return result;
+    }
+
+    function handlePercent() {
+        if (errorFlag) fullReset();
+
+        if (justCalculated) {
+            const val = parseFloat(currentInput);
+            if (!isNaN(val)) {
+                currentInput = (val / 100).toString();
+                justCalculated = false;
+                updateUI();
+                changeDigitColor();
+            }
+            return;
+        }
+
+        if (pendingOperator !== null && previousOperand !== null) {
+            let percentValue = parseFloat(currentInput);
+            if (isNaN(percentValue)) percentValue = 0;
+            let percentOfFirst = previousOperand * (percentValue / 100);
+            currentInput = percentOfFirst.toString();
+            waitingForSecond = false;
+            const result = compute();
+            if (errorFlag) return;
+            if (result !== null) {
+                let left = formatNumber(previousOperand);
+                let right = formatNumber(percentOfFirst);
+                expressionStr = `${left} ${getOperatorSymbol(pendingOperator)} ${right} =`;
+                currentInput = result.toString();
+                previousOperand = null;
+                pendingOperator = null;
+                waitingForSecond = false;
+                justCalculated = true;
+                updateUI();
+                changeDigitColor();
+            }
+            return;
+        }
+
+        let num = parseFloat(currentInput);
+        if (!isNaN(num)) {
+            currentInput = (num / 100).toString();
+            if (previousOperand === null && pendingOperator === null) {
+                expressionStr = currentInput;
+            }
+            updateUI();
+            changeDigitColor();
+        }
+    }
+
+    function inputDigit(digit) {
+        if (errorFlag) fullReset();
+        if (justCalculated) { 
+            fullReset(); 
+            currentInput = digit; 
+            justCalculated = false; 
+            updateUI();
+            changeDigitColor();
+            return; 
+        }
+        
+        if (waitingForSecond) {
+            currentInput = digit;
+            waitingForSecond = false;
+            if (previousOperand !== null && pendingOperator !== null) {
+                expressionStr = `${formatNumber(previousOperand)} ${getOperatorSymbol(pendingOperator)} ${currentInput}`;
+            } else {
+                expressionStr = currentInput;
+            }
+            updateUI();
+            changeDigitColor();
+            return;
+        }
+        
+        if (currentInput === "0" && digit !== ".") currentInput = digit;
+        else currentInput += digit;
+        expressionStr = currentInput;
+        updateUI();
+        changeDigitColor();
+    }
+
+    function inputDot() {
+        if (errorFlag) fullReset();
+        if (justCalculated) { 
+            fullReset(); 
+            currentInput = "0."; 
+            justCalculated = false; 
+            updateUI();
+            changeDigitColor();
+            return; 
+        }
+        if (waitingForSecond) {
+            currentInput = "0.";
+            waitingForSecond = false;
+            if (previousOperand && pendingOperator) {
+                expressionStr = `${formatNumber(previousOperand)} ${getOperatorSymbol(pendingOperator)} ${currentInput}`;
+            } else {
+                expressionStr = currentInput;
+            }
+            updateUI();
+            changeDigitColor();
+            return;
+        }
+        if (!currentInput.includes(".")) currentInput += ".";
+        expressionStr = currentInput;
+        updateUI();
+        changeDigitColor();
+    }
+
+    function setOperator(op) {
+        if (errorFlag) fullReset();
+        if (justCalculated) {
+            let last = parseFloat(currentInput);
+            if (!isNaN(last)) {
+                previousOperand = last;
+                currentInput = "0";
+                waitingForSecond = true;
+                pendingOperator = op;
+                justCalculated = false;
+                expressionStr = `${formatNumber(previousOperand)} ${getOperatorSymbol(op)}`;
+                updateUI();
+            }
+            return;
+        }
+        if (pendingOperator !== null && !waitingForSecond) {
+            let result = compute();
+            if (errorFlag) return;
+            if (result !== null) {
+                previousOperand = result;
+                currentInput = result.toString();
+                pendingOperator = op;
+                waitingForSecond = true;
+                expressionStr = `${formatNumber(previousOperand)} ${getOperatorSymbol(op)}`;
+                updateUI();
+                changeDigitColor();
+                return;
+            }
+        }
+        if (pendingOperator === null) {
+            previousOperand = parseFloat(currentInput);
+            pendingOperator = op;
+            waitingForSecond = true;
+            expressionStr = `${formatNumber(previousOperand)} ${getOperatorSymbol(op)}`;
+            currentInput = "0";
+            justCalculated = false;
+            updateUI();
+        } else if (waitingForSecond) {
+            pendingOperator = op;
+            expressionStr = `${formatNumber(previousOperand)} ${getOperatorSymbol(op)}`;
+            updateUI();
+        }
+    }
+
+    function handleEquals() {
+        if (errorFlag) { fullReset(); return; }
+        if (pendingOperator === null || previousOperand === null || waitingForSecond) return;
+        let result = compute();
+        if (errorFlag) return;
+        if (result !== null) {
+            let left = formatNumber(previousOperand);
+            let right = formatNumber(parseFloat(currentInput));
+            expressionStr = `${left} ${getOperatorSymbol(pendingOperator)} ${right} =`;
+            currentInput = result.toString();
+            previousOperand = null;
+            pendingOperator = null;
+            waitingForSecond = false;
+            justCalculated = true;
+            updateUI();
+            changeDigitColor();
+        }
+    }
+
+    function toggleSign() {
+        if (errorFlag) fullReset();
+        let num = parseFloat(currentInput);
+        if (isNaN(num)) num = 0;
+        num = -num;
+        currentInput = num.toString();
+        if (previousOperand && pendingOperator && !waitingForSecond)
+            expressionStr = `${formatNumber(previousOperand)} ${getOperatorSymbol(pendingOperator)} ${currentInput}`;
+        else if (previousOperand === null) expressionStr = currentInput;
+        updateUI();
+        changeDigitColor();
+    }
+
+    function backspace() {
+        if (errorFlag) fullReset();
+        if (justCalculated) { fullReset(); return; }
+        if (waitingForSecond) return;
+        if (currentInput.length > 1) currentInput = currentInput.slice(0, -1);
+        else currentInput = "0";
+        if (previousOperand && pendingOperator && !waitingForSecond) {
+            expressionStr = `${formatNumber(previousOperand)} ${getOperatorSymbol(pendingOperator)} ${currentInput}`;
+        } else {
+            expressionStr = currentInput;
+        }
+        updateUI();
+        changeDigitColor();
+    }
+
+    function clearAll() { fullReset(); }
+
+    const container = document.getElementById('buttons-container');
+    container.addEventListener('click', (e) => {
+        const btn = e.target;
+        if (!btn.tagName === 'BUTTON') return;
+        if (btn.classList.contains('digit') && btn.hasAttribute('data-digit')) inputDigit(btn.getAttribute('data-digit'));
+        else if (btn.classList.contains('dot')) inputDot();
+        else if (btn.classList.contains('operator') && btn.hasAttribute('data-op')) setOperator(btn.getAttribute('data-op'));
+        else if (btn.classList.contains('equal')) handleEquals();
+        else if (btn.classList.contains('clear')) clearAll();
+        else if (btn.classList.contains('sign')) toggleSign();
+        else if (btn.classList.contains('percent')) handlePercent();
+        else if (btn.classList.contains('backspace')) backspace();
+    });
+
+    window.addEventListener('keydown', (e) => {
+        const key = e.key;
+        if (/[0-9]/.test(key)) { e.preventDefault(); inputDigit(key); }
+        else if (key === '.') { e.preventDefault(); inputDot(); }
+        else if (key === '+') { e.preventDefault(); setOperator('+'); }
+        else if (key === '-') { e.preventDefault(); setOperator('-'); }
+        else if (key === '*') { e.preventDefault(); setOperator('*'); }
+        else if (key === '/') { e.preventDefault(); setOperator('/'); }
+        else if (key === '%') { e.preventDefault(); handlePercent(); }
+        else if (key === 'Enter' || key === '=') { e.preventDefault(); handleEquals(); }
+        else if (key === 'Escape' || key === 'Delete') { e.preventDefault(); clearAll(); }
+        else if (key === 'Backspace') { e.preventDefault(); backspace(); }
+        else if (key === 'm' || key === 'M') { e.preventDefault(); toggleSign(); }
+    });
+
+    fullReset();
+</script>
+</body>
+</html>
